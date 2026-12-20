@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules/
+dist/
+.wrangler/
+coverage/
+
+# Secrets: only the example file is committed
+.env
+.env.*
+!.env.example
+
+# Real personal data: never committed (repo is public)
+data/private/
+*.xlsx
+*.xls
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+*.log
