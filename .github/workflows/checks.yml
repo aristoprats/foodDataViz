@@ -2,7 +2,7 @@ name: checks
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
   push:
     branches: [main]
 
@@ -50,3 +50,23 @@ jobs:
             echo "Pull request title must look like 'ci: add checks' (area list, colon, lowercase imperative, at most 72 characters, no full stop): $PR_TITLE"
             exit 1
           fi
+
+  merge-gate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Remove approval after a new commit
+        if: github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'owner-approved')
+        run: gh pr edit "$PR_NUMBER" --remove-label owner-approved
+      - run: node scripts/merge-gate.mjs
