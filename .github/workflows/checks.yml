@@ -1,0 +1,52 @@
+name: checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npm run regression
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: regression-log
+          path: test-results/regression.log
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  pr-title:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      PR_TITLE: ${{ github.event.pull_request.title }}
+    steps:
+      - name: Check pull request title
+        run: |
+          if ! printf '%s\n' "$PR_TITLE" | grep -qE '^(web|worker|db|import|ci|docs|tests|agents|repo)(, (web|worker|db|import|ci|docs|tests|agents|repo))*: [a-z].{0,70}[^.]$'; then
+            echo "Pull request title must look like 'ci: add checks' (area list, colon, lowercase imperative, at most 72 characters, no full stop): $PR_TITLE"
+            exit 1
+          fi
