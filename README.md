@@ -6,6 +6,16 @@ This is a non-commercial learning project, exploring how far AI agents can take 
 
 **Status:** requirements defined; implementation starts with Phase 0.
 
+## Run it
+
+First follow [laptop setup](docs/guides/laptop-setup.md) parts 1 and 2 (Node.js). Then, in this folder:
+
+```
+npm ci
+npm run dev        # the site, at the address Vite prints
+npm run regression # all checks; read the summary lines
+```
+
 ## Docs
 
 - [Product requirements (PRD)](docs/PRD.md)
