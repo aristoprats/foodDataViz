@@ -16,7 +16,6 @@ Guesses agents have made that the owner or a test hasn't confirmed yet. Rules ar
 | A-008 | Workers KV free tier allows 1 GB of storage and 25 MB per value (figures from a 2020 Cloudflare post). | Nightly backup | Test: P0-T9 backup job |
 | A-009 | Cloudflare's Git integration can deploy `main` to the production Worker and other branches to a staging Worker, with different build settings for each. | Environments (development-process §3) | Test: P0-T8 |
 | A-010 | A daily small database query is enough activity to stop Supabase from pausing the free project. | Keep-alive | Test: no pause warning email two weeks after P0-T9 |
-| A-011 | Claude Code's `sonnet` and `haiku` model names for subagents resolve to Sonnet 5.5 and Haiku 5.5. | Agent roles (development-process §1) | Test: P0-T1 first dispatch reports its model |
 | A-012 | `PersonalDashs\FoodDataSet-LAPTOP-BL1BERTU.xlsx` in OneDrive is the definitive v1 spreadsheet (copied to `data/private/v1-foodDataSet.xlsx`). The Downloads copy has identical place data. | Phase 1 import | Owner |
 | A-013 | The spreadsheet's neighborhoods (613 rows) are accurate enough to keep instead of OpenStreetMap's. | Phase 1 import | Owner |
 | A-014 | OpenStreetMap has most v1 places: at least 70% match confidently by name and city. | Phase 1 review-list size | Test: P1-T8 lookup run |
