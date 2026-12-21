@@ -1,6 +1,6 @@
 # foodDataViz — Product Requirements Document
 
-*Status: approved for MVP planning · Last updated: 2026-12-19*
+*Status: approved for MVP planning · Last updated: 2026-12-20 (changes since approval are recorded in [decisions/](decisions/) 0001–0003; phases 6–7 added at the owner's request)*
 
 ## 0. Background
 
@@ -28,7 +28,7 @@
 - **Not a priority:** "near me right now," trip-planning features, offline use.
 - **Users**
   - **Owner:** full control, including settings.
-  - **Co-editors:** a few invited friends who can add and edit places.
+  - **Co-editors:** a few invited friends who can add and edit places. *Later, not in the MVP ([decision 0003](decisions/0003-owner-only-editing-in-mvp.md)).*
   - **Public:** anyone with the link can view everything, read-only.
 
 ## 2. Data model
@@ -65,7 +65,7 @@ One record is one place the owner has visited. There is no want-to-try list. Pla
 
 1. In Google Maps, tap **Share** on a place and choose **foodDataViz**.
    - **Android:** install the site to the home screen once, and it then appears in the share menu.
-   - **iPhone:** set up an Apple Shortcut once (guide provided), and it then appears in the share menu.
+   - **iPhone:** set up an Apple Shortcut once (guide provided), and it then appears in the share menu. *Later: in the MVP only the owner saves, from Android ([decision 0003](decisions/0003-owner-only-editing-in-mvp.md)).*
    - **Fallback on any device:** copy the Maps link and paste it into the app's Add box.
 2. The app reads the name and location from the link, fills in city and neighborhood, and warns about duplicates.
 3. The user taps a **place type** and taps **tags** from recent and popular ones, typing only when a tag is new. Scores (optional) are taps too, and a note can be pasted.
@@ -97,10 +97,10 @@ All charts follow the current filters.
 
 ## 7. Editing and history
 
-- **Who can edit:** the owner and invited co-editors, after signing in. Everyone else is read-only, and the database enforces this, not just the interface.
+- **Who can edit:** the owner, after signing in (invited co-editors later). Everyone else is read-only, and the database enforces this, not just the interface.
 - **Edit and delete:** any field can be edited. Deleting moves a place to Trash, where it can be restored.
 - **Full change history:** who changed what, when, and the before/after values. Editors can restore an earlier version.
-- **Owner settings:** manage co-editors and the place-type list; export all data as CSV/JSON.
+- **Owner settings:** manage the place-type list; export all data as CSV/JSON. Managing co-editors comes with co-editors, later.
 
 ## 8. Data migration (MVP: Excel only)
 
@@ -137,23 +137,25 @@ All charts follow the current filters.
 | 0. Foundations | Repo tooling, automated checks, hosting, database and security rules |
 | 1. Migration | 747 places imported with locations and Maps links; review list and tag report |
 | 2. Read-only dashboard | Map, table, search/filters and shareable links: **the first link for friends** |
-| 3. Phone saving + editing | Sign-in, share-from-Maps add, paste fallback, edit, trash, history, co-editors |
+| 3. Phone saving + editing | Owner sign-in, share-from-Maps add (Android), paste fallback, edit, trash, history |
 | 4. Stats | The four charts |
-| 5. Polish | Phone refinements, speed, accessibility |
-| Later | Google Maps/Beli import; grouped tags (Type/Cuisine/Vibe/Occasion) as an A/B-tested enhancement; tag cleanup tools; rating refinement UI; near-me; photos |
+| 5. Polish | Phone refinements, accessibility. **End of the MVP (`v1.0.0`)** |
+| 6. Measure | Performance KPIs measured on the finished MVP: speed, download size, free-tier use, code health ([outline](plans/phase-6-7-measure-and-refactor.md)) |
+| 7. Refactor and optimize | Cleanup of code built across phases 0–5 and fixes for KPI misses, with behavior unchanged, then a second measurement |
+| Later | Co-editors and the iPhone Shortcut; Google Maps/Beli import; grouped tags (Type/Cuisine/Vibe/Occasion) as an A/B-tested enhancement; tag cleanup tools; rating refinement UI; near-me; photos |
 
 ## 11. Open decisions
 
-1. **Lookup service for the 747 v1 places** (decide in Phase 1): free OpenStreetMap search plus manual review, or Google Places with hard caps (needs a card on file). New places need neither, because they arrive with a Maps link.
+1. ~~Lookup service for the 747 v1 places~~ **Decided:** free OpenStreetMap search (Nominatim, then Photon) plus a review list. Google Places stays an optional later fallback.
 2. **Tag drift:** the MVP uses autocomplete and tap-to-pick. Grouped tags are a future A/B idea.
-3. **Starting place-type list:** drafted from tags in Phase 1 for the owner to edit.
+3. ~~Starting place-type list~~ **Decided:** the list in [architecture.md §6](architecture.md#6-starting-place-types), approved 2026-12-20. More can be added in Settings.
 4. **Rating refinement and Recommended threshold:** revisit once real data is loaded.
 
 ## 12. Risks and trade-offs
 
-- **iPhone sharing needs a one-time Shortcut setup.** Safari doesn't let websites appear in the share menu on their own. Android supports this natively.
-- **Google Maps short links need a small server helper to expand them.** That's one extra moving part, at no cost.
-- **The free database tier pauses after about a week of inactivity and has no automatic backups.** Mitigations: a daily automated ping, change history, and owner export, with a monthly export recommended. Verify the free-tier terms at build time.
+- **iPhone sharing needs a one-time Shortcut setup.** Safari doesn't let websites appear in the share menu on their own. Android supports this natively. (Moot for the MVP: only the owner saves, from Android.)
+- **Google Maps short links need a small server helper to expand them.** That's one extra moving part, at no cost. It is tested with real shares in Phase 0, before anything depends on it.
+- **The free database tier pauses after about a week of inactivity and has no automatic backups.** Mitigations: a daily automated ping and a nightly backup (both run by the Cloudflare Worker's timer, because GitHub stops scheduled jobs in quiet repos), change history, and owner export. Free-tier terms were checked on 2026-12-20; re-check at each phase.
 - **Some v1 places will fail lookup or have closed since 2023,** so expect a manual review.
 - **Notes are public.**
 
@@ -164,11 +166,11 @@ All charts follow the current filters.
 | React + TypeScript + Vite | The website runs in the browser; TypeScript catches mistakes early | Best ecosystem for maps, tables and charts; AI agents write it reliably | Next.js (unneeded server features), Svelte (smaller ecosystem) |
 | Installable web app (PWA) | The site can be added to the home screen and opens like an app | Lets Android list it as a share target; no app store | Native apps (far more work and cost) |
 | Supabase | Hosted Postgres database with built-in sign-in and row-level security rules | The database records every change for history; the free tier fits | Google Sheet as storage (slower, weaker security, coarse history); single HTML file (no phone add); Firebase (history and stats harder) |
-| Cloudflare Pages + Pages Functions | Free hosting plus small server helpers | Deploys automatically from GitHub; a helper expands Maps short links | Vercel, Netlify |
+| Cloudflare Worker with static assets | Free hosting plus small server helpers and a daily timer, in one deployment | Deploys automatically from GitHub; a helper expands Maps short links; the timer keeps the database awake and takes backups ([decision 0001](decisions/0001-stack.md)) | Cloudflare Pages (no timer), Vercel, Netlify, GitHub-only hosting ([decision 0002](decisions/0002-data-kept-out-of-git.md)) |
 | OpenStreetMap lookups (Nominatim/Photon) | Free coordinates → city/neighborhood lookup | No card needed; low volume fits the usage policy | Google Geocoding (needs card) |
 | Client-side data | All places (<1 MB) load once; filtering runs on the device | Instant filters and charts; no per-search cost | A server query per filter |
 | MapLibre + OpenFreeMap | Open-source map with free tiles | $0, no account, smooth clustering | Google Maps JS (billing), Leaflet |
 | TanStack Table, Recharts, Tailwind CSS | Table engine, charts, styling | Lightweight; suit the Airtable look | AG Grid, D3 |
-| Vitest + GitHub Actions | Automated tests and checks on every change; daily database ping | Protects the rating formula, filters, link parsing and import mapping as the code changes | none |
+| Vitest + GitHub Actions | Automated tests and checks on every change | Protects the rating formula, filters, link parsing and import mapping as the code changes | none |
 
 See [file-structure.md](file-structure.md) for the repo layout.
