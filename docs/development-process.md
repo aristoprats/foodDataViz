@@ -8,7 +8,7 @@ This is the working method for every phase: who does what, how code moves from a
 
 | Role | Who | Does |
 |---|---|---|
-| **Product director** | The owner | Decides product questions, creates accounts, enters secrets, answers the assumptions log, accepts each pull request by merging it. Never needs to read code. |
+| **Product director** | The owner | Decides product questions, creates accounts, enters secrets, answers the assumptions log, approves each high-risk pull request with the `owner-approved` label (section 3). Never needs to read code. |
 | **Orchestrator** | A Claude Code chat session on **Opus 5.5** (design-heavy work: database security, architecture changes, tricky bugs) or **Sonnet 5.5** (routine phases). The owner picks the model when opening the session. | Reads the phase plan, creates the branch, hands each task to a builder agent, runs the reviewer, runs the tests, opens the pull request, explains it in plain language. Writes code itself only for small fixes. |
 | **Builder: `implementer`** | Subagent on **Sonnet 5.5** | Writes the code and tests for one plan task, test first. Used for tasks with real logic: database rules, the Worker, matching, UI behavior. |
 | **Builder: `implementer-light`** | Subagent on **Haiku 5.5** | Same job for mechanical tasks with fully specified tests: config files, fixtures, small pure functions, docs. |
@@ -31,14 +31,14 @@ flowchart LR
     C --> N[Next task]
 ```
 
-While building, a builder runs only its own task's tests. When all tasks of a work package are committed, the orchestrator runs the full regression suite once (`npm run regression`, section 6), checks the size budget (section 3), pushes the branch, opens the pull request and posts a plain-language summary for the owner.
+While building, a builder runs only its own task's tests. When all tasks of a work package are committed, the orchestrator runs the full regression suite once (`npm run regression`, section 6), checks the size budget (section 3), pushes the branch, opens the pull request, turns on auto-merge and posts a plain-language summary for the owner, saying whether the pull request is low or high risk.
 
 ## 3. Branches and environments
 
 ```mermaid
 flowchart LR
-    F1["feat/p0-db-schema"] -- "pull request,<br/>checks pass,<br/>owner merges" --> M[main]
-    F2["feat/p1-import-clean"] -- same --> M
+    F1["feat/p0-db-tables"] -- "high risk: checks pass,<br/>owner adds label,<br/>auto-merge" --> M[main]
+    F2["docs/p0-account-guide"] -- "low risk: checks pass,<br/>auto-merge" --> M
     S["spike/p0-share-target"] -. "never merged,<br/>deleted after" .-> X((findings))
     M -- auto deploy --> PROD["Production<br/>Worker + Supabase prod"]
     F1 -- auto deploy --> STG["Staging<br/>Worker + Supabase staging"]
@@ -48,7 +48,16 @@ flowchart LR
 - **One short-lived branch per work package**, named `<type>/p<phase>-<topic>`. Types: `feat` (new behavior), `fix`, `chore` (tooling), `docs`, `test`, `spike` (throwaway experiment, never merged).
 - **Every branch goes to `main` through a pull request** that must pass the automated checks (section 6). The pull request description follows a template: what changed and why, plan tasks covered, size, assumptions added or resolved, test evidence, staging link to try it.
 - **Pull requests stay small enough for a human to review in 30 minutes.** The budget is about **400 changed lines** of hand-written code and tests (lockfiles, generated files and invented fixture data don't count), **one purpose**, usually one to three plan tasks. Phase plans size each work package to fit. Before opening a pull request the orchestrator checks `git diff --stat main...HEAD`. If the change is over budget, it splits the branch into two pull requests along task lines instead of asking for a long review.
-- **The owner accepts a pull request by clicking Merge** after reading the summary. Merges are "squash" merges: the branch becomes one commit on `main`, named by the pull request title.
+- **Merging is automatic, tiered by risk** ([decision 0004](decisions/0004-agent-workflow-and-branching.md), item 8). The orchestrator turns on GitHub's auto-merge (`gh pr merge --auto --squash`) on every pull request, and GitHub merges once every required check passes. One of those checks, **`merge-gate`**, decides from the list of changed files:
+
+  | Risk | The pull request only… | `merge-gate` passes when |
+  |---|---|---|
+  | **Low** | adds or changes `docs/guides/`, `docs/testing.md`, `docs/performance.md`, `docs/assumptions.md`, `README.md`, or test files (`tests/`, `*.test.ts`, `*.spec.ts`, `scripts/import_excel/tests/`) | Straight away, so it merges once the other checks pass |
+  | **High** | changes anything else: the site, Worker, database, import, `data/sample/`, `.github/`, `.claude/`, `CLAUDE.md`, `package.json`, plans, decisions, PRD, architecture or this doc. Deleting a test file counts as high risk, and so does removing an assumptions row whose "Verify by" is *Owner* | Only once the owner has added the **`owner-approved`** label |
+
+  For a high-risk pull request, the owner reads the plain-language summary, tries the staging link, then adds the label (on a phone: open the pull request in the GitHub app → Labels → `owner-approved`). Any new commit removes the label, so the owner always approves the final version. Low-risk pull requests show up in the owner's GitHub notifications after they merge. A mistake is undone with a revert pull request.
+- Merges are "squash" merges: the branch becomes one commit on `main`, named by the pull request title.
+- **Agents never** click Merge, merge around a failing check, or add or remove the `owner-approved` label.
 - **Two environments**, using the two projects Supabase allows for free:
   - **Staging:** a staging Worker and the staging database. Every push to a feature branch deploys here, with fake data. Database changes are tried here first.
   - **Production:** the production Worker and production database, updated only from `main`.
@@ -104,7 +113,7 @@ Full strategy and the requirement-to-test map: [testing.md](testing.md). In shor
 
 - **Running it costs no AI tokens.** The tests are ordinary programs and call no AI. Agents only start the command and read the short summary, and on a failure they read only the failing test's part of the log, never the whole output.
 - **It needs nothing but the laptop:** no accounts, keys, Docker or internet connection.
-- **GitHub runs an identical copy on every pull request** as the required check, because the owner merges without running anything. That runs on GitHub's free computers (free for public repos), not on Claude, so it costs no tokens either and needs no secrets in GitHub.
+- **GitHub runs an identical copy on every pull request** as a required check, because merges happen without anyone running the tests by hand. That runs on GitHub's free computers (free for public repos), not on Claude, so it costs no tokens either and needs no secrets in GitHub.
 
 Two rules keep the suite growing: every bug fix starts with a test that fails because of the bug, and every finished feature adds at least one end-to-end "golden path" test.
 

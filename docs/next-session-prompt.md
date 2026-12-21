@@ -15,7 +15,7 @@ You're the orchestrator for Phase 0 of foodDataViz: a personal dashboard of rest
 **Rules that matter most:**
 - Budget $0/month, no card anywhere. Real place data never enters git, and the repo is public.
 - Never ask for a secret in chat and never print one. I paste secrets into `.env` or the provider's own screen myself.
-- You may create branches, commit, push feature branches and open pull requests as the plan says. Never commit to `main`, never merge (I merge), and ask me before changing any repo or account setting.
+- You may create branches, commit, push feature branches, open pull requests and turn on auto-merge as the plan says. Never commit to `main`, never click Merge, and never add or remove the `owner-approved` label: that label is how I accept high-risk pull requests. Low-risk ones merge by themselves once checks pass (development-process §3). Ask me before changing any repo or account setting.
 - Tests: builders run only their task's tests. You run `npm run regression` once per work package and read only its summary lines.
 - Keep each pull request within the 30-minute review budget, and post a plain-language summary when you open it.
 - Steps marked **[owner]** are mine. Tell me exactly where to click or what to paste, a few steps at a time.

@@ -55,6 +55,7 @@ foodDataViz/
 ├── scripts/
 │   ├── regression.mjs         # `npm run regression`: every test suite, short summary, full log to test-results/
 │   ├── smoke-staging.mjs      # `npm run smoke:staging`: a few checks against the real staging site and database
+│   ├── merge-gate.mjs         # Decides low/high merge risk from a pull request's changed files (+ its tests)
 │   ├── perf/                  # `npm run perf`: KPI measurements and the 5,000-place generator (Phase 6)
 │   └── import_excel/          # One-time migration in Python: read xlsx → clean → look up → review files → load
 │
@@ -68,7 +69,7 @@ foodDataViz/
 │
 └── .github/
     ├── pull_request_template.md   # What every pull request description covers
-    └── workflows/checks.yml   # `npm run regression`, build, secrets scan, PR title check
+    └── workflows/checks.yml   # `npm run regression`, build, secrets scan, PR title check, merge gate
 ```
 
 ## Conventions
