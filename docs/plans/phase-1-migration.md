@@ -1,6 +1,6 @@
 # Phase 1 — Excel Migration Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Follow [development-process.md](../development-process.md). Builders: **[light]** = `implementer-light`, **[standard]** = `implementer`, **[owner]** = the owner. **Each work package is one pull request** within the 30-minute review budget (development-process §3). After its last task the orchestrator runs `npm run regression`, checks `git diff --stat main...HEAD`, pushes and opens the pull request with the title in the package heading.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Follow [development-process.md](../development-process.md). Builders: **[light]** = `implementer-light`, **[standard]** = `implementer`, **[owner]** = the owner. **Each work package is one pull request** within the 30-minute review budget (development-process §3). After its last task the orchestrator runs `npm run regression`, checks `git diff --stat main...HEAD`, pushes and opens the pull request with the title in the package heading, and turns on auto-merge. Every Phase 1 pull request changes import code, so all are high risk: **"Owner approves"** means the owner adds the `owner-approved` label, and GitHub then merges (development-process §3).
 
 **Before starting:** the owner has followed [guides/laptop-setup.md](../guides/laptop-setup.md) part 3 (Python environment).
 
@@ -208,7 +208,7 @@
   - `test_duplicates_in_review`: two rows with the same name and city both appear with `issue "possible_duplicate"`.
   - `test_csv_opens_in_excel`: each file starts with the UTF-8 BOM, and `Café` round-trips.
 - [ ] **Step 2: Run.** Expected: FAIL. **Step 3: Implement.** **Step 4: Run** `npm run regression`. Expected: PASS.
-- [ ] **Step 5: Commit** `import: write review files from the prepare command`, push and open the pull request. Owner merges.
+- [ ] **Step 5: Commit** `import: write review files from the prepare command`, push and open the pull request. Owner approves.
 - [ ] **Step 6: Real run:** `python scripts/import_excel/cli.py prepare --input data/private/v1-foodDataSet.xlsx --out data/private/import`. It takes about 15 minutes at 1 request/second. Expected: a printed summary of counts by status. Record the confident share against A-014 and update or delete that row in `docs/assumptions.md`.
 - [ ] **Step 7: [owner] Review in Excel:** fill `decision` in `review.csv`, `owner_type` where the suggestion is wrong in `types.csv`, and `decision` in `tag-report.csv`. Also open 20 random `google_maps_url` links from `places.csv` and say how many opened the right place (A-015). Answer A-012 and A-013.
 
@@ -246,7 +246,7 @@
 - [ ] **Step 2:** Run the same command without `--dry-run`. Expected: in the staging SQL editor, `select count(*) from places where source = 'excel-2023'` equals the printed count. `select count(*) from change_log where table_name = 'places'` is at least that number. Run `load` a second time: the counts don't change. Delete A-006 once the batching is confirmed against the real API.
 - [ ] **Step 3: [owner] Spot check:** the orchestrator exports 20 random staging rows to `data/private/import/spot-check.csv` (name, type, tags, scores, avoid, city, neighborhood, link). The owner confirms or lists fixes. Fixes go back through the review files and a re-run, never hand edits in the database.
 - [ ] **Step 4: [owner] Approve** the production load, then run `load --target prod`. Expected: the production count equals the staging count.
-- [ ] **Step 5: Push and open the pull request** `import: add load command and record migration results`. It includes updates to `docs/testing.md` and `docs/assumptions.md`, and a short results note appended to this plan (counts only, no place data). Owner merges.
+- [ ] **Step 5: Push and open the pull request** `import: add load command and record migration results`. It includes updates to `docs/testing.md` and `docs/assumptions.md`, and a short results note appended to this plan (counts only, no place data). Owner approves.
 - [ ] **Step 6:** [owner] approve, then the orchestrator tags `v0.2.0` with `gh release create v0.2.0 --generate-notes`.
 
 **Phase 1 done when:** production holds every v1 place the owner chose to keep, each with a type, cleaned tags, scores, avoid flag, area and a Maps link, with coordinates for all but the places marked `no_location`. Re-running the import changes nothing. The review files and tag decisions are kept in `data/private/import/`. All checks pass on `main`.

@@ -1,6 +1,6 @@
 # Phase 0 — Foundations Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Follow [development-process.md](../development-process.md) for roles, branches, commit messages and the assumptions log. Each task names its builder: **[light]** = `implementer-light` (Haiku 5.5), **[standard]** = `implementer` (Sonnet 5.5), **[owner]** = the owner does it with the orchestrator guiding. **Each work package is one pull request**, sized to the 30-minute review budget (development-process §3). After its last task the orchestrator runs `npm run regression`, checks `git diff --stat main...HEAD`, pushes and opens the pull request with the title given in the package heading.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Follow [development-process.md](../development-process.md) for roles, branches, commit messages and the assumptions log. Each task names its builder: **[light]** = `implementer-light` (Haiku 5.5), **[standard]** = `implementer` (Sonnet 5.5), **[owner]** = the owner does it with the orchestrator guiding. **Each work package is one pull request**, sized to the 30-minute review budget (development-process §3). After its last task the orchestrator runs `npm run regression`, checks `git diff --stat main...HEAD`, pushes and opens the pull request with the title given in the package heading, and turns on auto-merge (`gh pr merge --auto --squash`). **"Owner approves"** below means the owner adds the `owner-approved` label to a high-risk pull request, and GitHub then merges it (development-process §3). **Until work package A3 has built the merge gate, the owner clicks Merge instead.**
 
 **Goal:** A working skeleton: repo tooling and checks, agent setup, staging and production databases with tables, history and security rules, a Cloudflare Worker serving the site with a daily keep-alive and backup, and a tested answer to whether share-from-Google-Maps works.
 
@@ -17,7 +17,7 @@
 - $0/month. No card on file anywhere. Free addresses only (`*.workers.dev`).
 - Real place data never enters git. Only invented data goes in `data/sample/` and `supabase/seed.sql`.
 - Secrets only in `.env` (git-ignored), Cloudflare secrets and GitHub Actions secrets. Agents never ask for secrets in chat and never print them.
-- Agents never commit to `main` and never merge pull requests.
+- Agents never commit to `main`, never click Merge, never merge around a failing check, and never add or remove the `owner-approved` label. They only turn on auto-merge.
 - Commit subjects: `<component>: <lowercase imperative>`, at most 72 characters, no trailing period, completing "If applied, this commit will …".
 - Minimum required development, edits in blocks and atomic commits (development-process §5).
 - Tests run locally with no network: `npm run regression`. Agents read its summary lines, never the whole log.
@@ -45,15 +45,15 @@
 **Interfaces:**
 - Produces: subagent names `implementer`, `implementer-light`, `reviewer`, used by every later task.
 
-- [ ] **Step 1: Write `CLAUDE.md`.** At most 70 lines, linking to development-process.md rather than copying it. Must contain: the project in one paragraph; "read PRD, architecture, decisions, assumptions before changing behavior"; the branch, commit and pull request rules, including the 30-minute size budget (§3); the minimum-code rules (§5, verbatim, including "edit in blocks" and "commits are atomic"); the secrets rule; the assumptions-log rule (add a row in the same commit; never delete a row without owner or test evidence); the test rules: builders run only their task's tests, the orchestrator runs `npm run regression` once per work package, and agents read summary lines and the failing test's part of `test-results/regression.log`, never the whole log.
+- [ ] **Step 1: Write `CLAUDE.md`.** At most 70 lines, linking to development-process.md rather than copying it. Must contain: the project in one paragraph; "read PRD, architecture, decisions, assumptions before changing behavior"; the branch, commit and pull request rules, including the 30-minute size budget (§3); the minimum-code rules (§5, verbatim, including "edit in blocks" and "commits are atomic"); the merge rule (turn on auto-merge for every pull request; never click Merge, never touch the `owner-approved` label; say in the summary whether `merge-gate` will see it as low or high risk); the secrets rule; the assumptions-log rule (add a row in the same commit; never delete a row without owner or test evidence); the test rules: builders run only their task's tests, the orchestrator runs `npm run regression` once per work package, and agents read summary lines and the failing test's part of `test-results/regression.log`, never the whole log.
 - [ ] **Step 2: Write the three agent files** with frontmatter:
   - `implementer`: `model: sonnet`. Tools: Read, Edit, Write, Glob, Grep, Bash. Prompt: implement exactly one plan task, test first. Plan each file's whole change before writing, then write it in one block (one write per new file, one edit per changed block). Run only that task's tests. Return files changed, a one-line test result and any new assumption rows. Never commit, push or merge.
   - `implementer-light`: same, `model: haiku`.
   - `reviewer`: `model: sonnet`. Tools: Read, Glob, Grep, Bash (read-only use). Prompt: compare the diff with the plan task, the minimum-code rules and the Review Focus line for this task. Run that task's tests. Return `APPROVE` or a numbered list of required fixes, each naming a file and line.
-- [ ] **Step 3: Write the pull request template** with headings: What and why · Plan tasks · Size (changed lines, budget 400) · Assumptions added/resolved · Tests run (the regression summary lines) · Staging link · Owner checks (plain-language list of what to try).
+- [ ] **Step 3: Write the pull request template** with headings: What and why · Plan tasks · Size (changed lines, budget 400) · Merge (low risk: merges by itself / high risk: needs the `owner-approved` label) · Assumptions added/resolved · Tests run (the regression summary lines) · Staging link · Owner checks (plain-language list of what to try).
 - [ ] **Step 4: Verify the agents load.** Dispatch `implementer-light` with "Reply with the model name you are running as." Expected: a Haiku 5.5 model name. Dispatch `reviewer` the same way. Expected: Sonnet 5.5. If either is right, delete A-011 from `docs/assumptions.md`. If either is wrong, change that agent's `model:` to the full model id (`claude-haiku-5-5` / `claude-sonnet-5-5`) and repeat.
 - [ ] **Step 5: Commit** `agents: add builder and reviewer subagents and working rules`
-- [ ] **Step 6: Push and open the pull request.** No automated checks exist yet. Owner merges.
+- [ ] **Step 6: Push and open the pull request.** No automated checks exist yet. Owner merges by hand.
 
 ---
 
@@ -92,7 +92,43 @@
   - `pr-title` (pull requests only): fail unless the title matches `^(web|worker|db|import|ci|docs|tests|agents|repo)(, (web|worker|db|import|ci|docs|tests|agents|repo))*: [a-z].{0,70}[^.]$`.
 - [ ] **Step 2: Push the branch and open the pull request** titled `ci: add regression suite, secrets and pr title checks`. Expected: all three checks pass. Then rename the title to `CI checks` and confirm `pr-title` fails. Rename it back.
 - [ ] **Step 3: [owner] Protect `main`.** The orchestrator shows the owner the `gh api` command that creates a ruleset on `main`: require a pull request, require checks `regression`, `secrets` and `pr-title`, block force pushes and deletion, require linear history. The orchestrator runs it after the owner says yes. Expected: `gh api repos/aristoprats/foodDataViz/rulesets` lists the rule.
-- [ ] **Step 4: Owner merges** pull request A2. Expected: `main` shows one squash commit with the pull request title.
+- [ ] **Step 4: Owner merges** pull request A2 by hand. Expected: `main` shows one squash commit with the pull request title.
+
+---
+
+## Work package A3 — `chore/p0-merge-gate` (P0-T3b) · pull request `ci: add risk-tiered merge gate for auto-merge`
+
+### P0-T3b: Merge gate and auto-merge [standard]
+
+**Files:**
+- Create: `scripts/merge-gate.mjs`, `scripts/merge-gate.test.ts`
+- Modify: `.github/workflows/checks.yml` (job `merge-gate`), `vite.config.ts` (include `scripts/**/*.test.ts` in `npm test` if it isn't already)
+
+**Interfaces:**
+- Produces in `scripts/merge-gate.mjs`:
+  - `classify(changes: { status: "A" | "M" | "D" | "R"; path: string }[], removedAssumptionRows: string[]): { risk: "low" | "high"; reasons: string[] }`. **Low** only if every change is to a low-risk path and none of these apply: a deleted test file, or a removed assumptions row whose "Verify by" cell starts with `Owner`. Low-risk paths: `docs/guides/**`, `docs/testing.md`, `docs/performance.md`, `docs/assumptions.md`, `README.md`, `tests/**`, `**/*.test.ts`, `**/*.spec.ts`, `scripts/import_excel/tests/**`. `reasons` names each file or rule that made it high.
+  - `decide(risk, labels: string[]): "pass" | "fail"`. Low passes. High passes only with the `owner-approved` label.
+  - When run as a script in GitHub Actions: reads the pull request's changed files and labels with `gh`, and the removed lines of `docs/assumptions.md` from `git diff`. Prints `merge-gate: LOW` or `merge-gate: HIGH, needs owner-approved` plus the reasons. Exits 1 on fail.
+- Produces: required check `checks / merge-gate`, label `owner-approved`.
+
+- [ ] **Step 1: Write the failing tests** in `merge-gate.test.ts`:
+  - `guides only is low`: `M docs/guides/laptop-setup.md` → `low`.
+  - `tests only is low`: `A tests/db/x.test.ts`, `M src/lib/rating.test.ts` → `low`.
+  - `deleting a test is high`: `D tests/db/x.test.ts` → `high`.
+  - `code is high` (one case each): `src/App.tsx`, `worker/index.ts`, `supabase/migrations/0004_x.sql`, `data/sample/places.json`, `.github/workflows/checks.yml`, `.claude/agents/reviewer.md`, `CLAUDE.md`, `package.json`, `scripts/merge-gate.mjs`, `docs/decisions/0005-x.md`, `docs/plans/phase-0-foundations.md`, `docs/development-process.md` → `high`.
+  - `one high file makes the whole pull request high`: `docs/guides/a.md` + `src/App.tsx` → `high`, with reason naming `src/App.tsx`.
+  - `removing an owner-verified assumption is high`: a removed row `| A-012 | … | … | Owner |` → `high`. A removed row ending `| Test: P0-T8 |` → `low`.
+  - `decide`: low + `[]` → `pass`, high + `[]` → `fail`, high + `["owner-approved"]` → `pass`.
+- [ ] **Step 2: Run** `npm test`. Expected: FAIL. **Step 3: Implement.** **Step 4: Run** `npm test`. Expected: PASS.
+- [ ] **Step 5: Add the `merge-gate` job** to `checks.yml`. It runs on `pull_request` types `opened`, `synchronize`, `reopened`, `labeled`, `unlabeled`, with permissions `contents: read` and `pull-requests: write`. On `synchronize` (a new commit), it first removes the `owner-approved` label if present (`gh pr edit --remove-label owner-approved`), so the owner always approves the final version. Then it runs `node scripts/merge-gate.mjs`.
+- [ ] **Step 6: Commit** `ci: add risk-tiered merge gate for auto-merge`, push and open the pull request. Expected: `merge-gate` FAILS with `HIGH` (this pull request changes `.github/` and `scripts/`). That's the high-risk path working.
+- [ ] **Step 7: [owner] Turn on auto-merge and the gate.** The orchestrator shows each command, then runs it after the owner says yes:
+  - `gh label create owner-approved --color 0E8A16 --description "Owner accepts this high-risk pull request"`
+  - `gh api -X PATCH repos/aristoprats/foodDataViz -F allow_auto_merge=true -F allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false -F delete_branch_on_merge=true`
+  - Update the `main` ruleset: add `merge-gate` to the required checks, with no bypass list.
+
+  If `gh` refuses with "Resource not accessible by personal access token", the owner adds **Administration: Read and write** and **Issues: Read and write** to the fine-grained token, then the orchestrator retries.
+- [ ] **Step 8: Prove both paths.** The orchestrator turns on auto-merge for this pull request. [owner] add the `owner-approved` label. Expected: `merge-gate` re-runs and passes, then GitHub merges by itself. The low-risk path is proven by the next pull request (P0-T4's guide), which should merge with no label. Delete A-018 once both have happened.
 
 ---
 
@@ -109,7 +145,7 @@ The owner does every step. The orchestrator checks the results without seeing se
 - [ ] **Step 4: Fill `.env`.** The orchestrator creates `.env` from `.env.example` with the public values filled. You open it in Notepad and paste the secret keys and database passwords yourself. GitHub needs none of these: tests run without them.
 - [ ] **Step 5: Cloudflare.** Sign up at cloudflare.com (free plan, no card). Then in the repo folder run `npx wrangler login` and `npx supabase login`, and approve each in the browser tab that opens.
 - [ ] **Step 6: Orchestrator verifies:** `npx supabase projects list` shows both projects. `npx wrangler whoami` shows the account. A one-line check confirms every `.env` name except `STAGING_SITE_URL` (filled in P0-T8) has a value without printing it. Send yourself a sign-in link from the staging dashboard to confirm email arrives (resolves A-005).
-- [ ] **Step 7: Commit** (on branch `docs/p0-account-guide`, own pull request) `docs: add account setup guide for supabase and cloudflare`
+- [ ] **Step 7: Commit** (on branch `docs/p0-account-guide`, own pull request) `docs: add account setup guide for supabase and cloudflare`. **Low risk:** expected to merge by itself once checks pass, with no label. This is the first proof of the low-risk path (P0-T3b Step 8).
 
 ---
 
@@ -207,7 +243,7 @@ Migrations reach staging only in B3 (P0-T7 Step 6), after all database tests pas
 - [ ] **Step 4: Write `supabase/seed.sql`:** 20 invented places across 3 invented neighborhoods of Minneapolis and Chicago, covering every place type, some unscored, one `avoid`, one `closed`, one trashed. Names start with `Sample`. Add a test `seed loads` in `access.test.ts` that applies `seed.sql` to a fresh database and counts 19 live places as `anon`. Never run the seed against production.
 - [ ] **Step 5: Run** `npm run regression`. Expected: PASS. Delete A-017 from `docs/assumptions.md` if the access tests could tell `anon`, owner and non-editor apart as written; if PGlite couldn't, stop and tell the owner (fallback in [testing.md](../testing.md)).
 - [ ] **Step 6: Apply to staging and smoke-check.** Push the migrations and seed to staging with `npx supabase db push --include-seed`. Write `scripts/smoke-staging.mjs`: using `STAGING_SUPABASE_URL` and `STAGING_SUPABASE_PUBLISHABLE_KEY` from `.env`, it checks that (1) an anonymous read of `places` returns at least one `Sample` place and (2) an anonymous insert is refused. It prints one `PASS|FAIL <check>` line each and exits 1 on any failure. Run `npm run smoke:staging`. Expected: 2 PASS lines.
-- [ ] **Step 7: Commit** `db: add access rules, sample data and staging smoke check`, push and open the pull request. Expected: all three checks pass. Owner merges.
+- [ ] **Step 7: Commit** `db: add access rules, sample data and staging smoke check`, push and open the pull request. Expected: `regression`, `secrets` and `pr-title` pass, and `merge-gate` waits for the label. Owner approves.
 - [ ] **Step 8: Apply to production:** link the prod project, then `npx supabase db push` (no seed). [owner] In the prod SQL editor, run `insert into public.editors (user_id, role) select id, 'owner' from auth.users where email = '<your email>';`. Expected: `select count(*) from editors` returns 1.
 
 ---
@@ -240,7 +276,7 @@ Migrations reach staging only in B3 (P0-T7 Step 6), after all database tests pas
 - [ ] **Step 4: Run** `npm run check`. Expected: PASS.
 - [ ] **Step 5: [owner] Connect deployments.** In the Cloudflare dashboard, the owner connects the GitHub repo to the `fooddataviz` Worker (production branch `main`, build `npm ci && npm run build`, deploy `npx wrangler deploy`, build variables `VITE_SUPABASE_URL`/`VITE_SUPABASE_PUBLISHABLE_KEY` = prod values) and to `fooddataviz-staging` (non-production branches, deploy `npx wrangler deploy --env staging`, staging build variables). Then add the secret `SUPABASE_SECRET_KEY` to each Worker with `npx wrangler secret put SUPABASE_SECRET_KEY [--env staging]`, pasting the value at the prompt. **If the dashboard can't split branches this way** (A-009 wrong): use a `deploy` job in `checks.yml` with a Cloudflare API token stored as a GitHub secret instead, and record the change in decision 0004.
 - [ ] **Step 6: Verify staging:** push the branch, then the owner pastes the staging address into `.env` as `STAGING_SITE_URL` (not secret). Add three checks to `scripts/smoke-staging.mjs`: the home page has the header `X-Robots-Tag: noindex, nofollow`, `/add?text=x` returns the app, and `/api/health` returns `{"ok":true}`. Run `npm run smoke:staging`. Expected: 5 PASS lines. Delete A-009 if confirmed.
-- [ ] **Step 7: Commit** `worker: serve the site with noindex headers and app manifest`, then open the pull request. Owner merges.
+- [ ] **Step 7: Commit** `worker: serve the site with noindex headers and app manifest`, then open the pull request. Owner approves.
 
 ## Work package C2 — `feat/p0-backup` (P0-T9) · pull request `worker: add daily keep-alive and nightly backup`
 
@@ -266,7 +302,7 @@ Migrations reach staging only in B3 (P0-T7 Step 6), after all database tests pas
 - [ ] **Step 3: Implement** with `@supabase/supabase-js` `.range(from, to)` as the page function.
 - [ ] **Step 4: Run** `npm run check`. Expected: PASS.
 - [ ] **Step 5: Verify on staging:** trigger the cron from the Cloudflare dashboard (or `npx wrangler dev --test-scheduled` then `curl localhost:8787/__scheduled`). Expected: `npx wrangler kv key list --binding BACKUPS --env staging` shows today's key. Check its size is well under 25 MB, and delete A-008 if the write worked.
-- [ ] **Step 6: Commit** `worker: add daily keep-alive and nightly backup`, push and open the pull request. Owner merges. Expected: production shows the site, and the next day production KV has a backup key. Note the merge date for A-010 (no pause warning within two weeks).
+- [ ] **Step 6: Commit** `worker: add daily keep-alive and nightly backup`, push and open the pull request. Owner approves. Expected: production shows the site, and the next day production KV has a backup key. Note the merge date for A-010 (no pause warning within two weeks).
 
 ---
 
@@ -281,7 +317,7 @@ Throwaway. No tests, no review. Deploys to staging only. The branch is deleted a
 
   Add a minimal service worker (`public/sw.js`, fetch handler that passes requests through) if Chrome won't offer install without it.
 - [ ] **Step 2: [owner] On the Pixel,** open the staging site in Chrome, install it (menu → Add to home screen / Install), then share 10 places from Google Maps to foodDataViz: 3 restaurants, 2 bars, 2 cafés, 1 place outside Minnesota/Illinois, 1 place with very few reviews, 1 permanently closed place. Tap Resolve each time and paste or screenshot the results into chat.
-- [ ] **Step 3: Record findings** in `docs/decisions/0005-share-flow-findings.md` on branch `docs/p0-share-findings`: what the share text contains, success rate for name, coordinates and area, any consent pages, Nominatim behavior. Then pick one: (a) design holds, or (b) fallback (name from text plus a Nominatim search). Delete A-001 to A-004 from the assumptions log, or rewrite them if contradicted. Pull request `docs: record share-from-maps spike findings`. Owner merges.
+- [ ] **Step 3: Record findings** in `docs/decisions/0005-share-flow-findings.md` on branch `docs/p0-share-findings`: what the share text contains, success rate for name, coordinates and area, any consent pages, Nominatim behavior. Then pick one: (a) design holds, or (b) fallback (name from text plus a Nominatim search). Delete A-001 to A-004 from the assumptions log, or rewrite them if contradicted. Pull request `docs: record share-from-maps spike findings` (high risk, because it adds a decision note). Owner approves.
 - [ ] **Step 4: Delete the spike branch** and remove the temporary endpoint from staging by redeploying staging from `main`.
 
 ---
