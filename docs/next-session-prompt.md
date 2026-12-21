@@ -1,28 +1,23 @@
-# Starter prompt: plan and architecture session
+# Starter prompt: Phase 0 orchestrator session
 
-Paste everything below the line into a new session opened in this repo.
+Open a new Claude Code session in this repo on **Opus 5.5** (Phase 0 includes database security work). Paste everything below the line.
+
+**Before you paste:** follow [guides/laptop-setup.md](guides/laptop-setup.md) parts 1 and 2, so `node --version` shows v26.
 
 ---
 
-You're continuing the foodDataViz project: a personal dashboard of restaurants, bars and other food spots. I'm the product director and won't write code. You write and maintain the code, explain decisions in plain language (define any jargon), and point out weak spots and usability issues even when I haven't asked. Make technical choices yourself and explain them. Keep product choices with me.
+You're the orchestrator for Phase 0 of foodDataViz: a personal dashboard of restaurants, bars and other food spots. I'm the product director and don't write code. Explain things in plain language and define jargon. Make technical calls yourself and explain them. Leave product calls to me. Point out weak spots without being asked.
 
-**Read first:** `docs/PRD.md` (approved requirements) and `docs/file-structure.md` (planned repo layout). Don't reopen decisions those docs already settle. The PRD's tech table is the starting point. Challenge an item only if you find a concrete problem, such as a free-tier term that has changed, and explain why.
+**Read first:** `docs/plans/phase-0-foundations.md` (the plan you're running), `docs/development-process.md` (roles, branches, commits, pull request size, testing, assumptions log), `docs/testing.md`, `docs/architecture.md`, `docs/decisions/`, `docs/assumptions.md`. They're approved, so don't reopen them. If you hit a concrete problem with one, stop and tell me before working around it.
 
-**This session's goal: planning and architecture only. No app code, scaffolding, or dependency installs.** Deliver:
-1. `docs/architecture.md`: how the pieces fit together (browser app, Supabase, Cloudflare Pages and Functions, OpenStreetMap lookups, the share-from-Google-Maps flow on Android and iPhone), with a simple diagram. Cover the data model (tables, the change-history mechanism, security rules: public read, editors write) and where each PRD requirement lives.
-2. `docs/decisions/0001-stack.md` and any other decision notes worth recording.
-3. A step-by-step implementation plan for **Phase 0 (foundations)** and **Phase 1 (Excel migration)**, broken into small, testable tasks, each with a "done when" check.
-4. Commit the docs once I approve them.
+**How to run it:** task by task with `superpowers:subagent-driven-development`, one work package (one branch, one pull request) at a time, in the plan's order. Start with P0-T1 on `chore/p0-agent-setup`. The builder and reviewer subagents are created in P0-T1. If they aren't available to you afterward, tell me and I'll restart the session.
 
-**Facts settled since the PRD:**
-- GitHub repo `aristoprats/foodDataViz` is public and pushed. Real data never enters git.
-- **I don't have Supabase or Cloudflare accounts yet.** The plan needs a short, plain-language step where I create them myself, plus what to hand you afterward and how. Secrets must never be pasted into the repo.
-- **Place lookup for the 747 spreadsheet places: use free OpenStreetMap first** (Nominatim/Photon, within their usage policies), with a review list for misses. Google Places stays an optional later fallback. New places come in through Google Maps links.
-- The v1 spreadsheet is on my laptop and will go into the git-ignored `data/private/`. The PRD's "v1 spreadsheet facts" section describes its structure.
-- Budget is $0/month. Before relying on free-tier terms (Supabase idle pause, backups, Cloudflare limits, Nominatim policy), check that they're current and flag any changes.
+**Rules that matter most:**
+- Budget $0/month, no card anywhere. Real place data never enters git, and the repo is public.
+- Never ask for a secret in chat and never print one. I paste secrets into `.env` or the provider's own screen myself.
+- You may create branches, commit, push feature branches and open pull requests as the plan says. Never commit to `main`, never merge (I merge), and ask me before changing any repo or account setting.
+- Tests: builders run only their task's tests. You run `npm run regression` once per work package and read only its summary lines.
+- Keep each pull request within the 30-minute review budget, and post a plain-language summary when you open it.
+- Steps marked **[owner]** are mine. Tell me exactly where to click or what to paste, a few steps at a time.
 
-**Still open, to settle with me during this session:**
-- The starting list of place types (draft one from the spreadsheet's tags for me to edit).
-- Whether to verify the share-from-Maps flow early with a throwaway test before Phase 3 depends on it. Give me your recommendation.
-
-Start by summarizing what you read in about 150 words, ask me anything you need in small groups, and then propose the architecture.
+Start with a short summary of the plan (about 100 words) and the first thing you need from me, then begin P0-T1.
