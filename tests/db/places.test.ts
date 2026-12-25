@@ -81,3 +81,40 @@ test("place types are seeded in order", async () => {
     "Food truck",
   ]);
 });
+
+test("cleans tags", async () => {
+  const { rows } = await db.query(
+    `insert into public.places (name, tags, source, place_type_id)
+     values ('Sample Diner', $1, 'manual', (select id from public.place_types where slug = 'restaurant'))
+     returning tags`,
+    [[" Coffee", "coffee", "", null, "Late Night"]],
+  );
+  expect(rows).toEqual([{ tags: ["coffee", "late night"] }]);
+});
+
+test("stamps created and updated times", async () => {
+  type Stamps = { id: string; created_at: Date; updated_at: Date };
+  const {
+    rows: [created],
+  } = await db.query<Stamps>(
+    `insert into public.places (name, source, place_type_id)
+     values ('Sample Diner', 'manual', (select id from public.place_types where slug = 'restaurant'))
+     returning id, created_at, updated_at`,
+  );
+  expect(created.created_at).toBeInstanceOf(Date);
+  expect(created.updated_at).toBeInstanceOf(Date);
+
+  // Dates only resolve milliseconds, so let the clock move on.
+  await db.query("select pg_sleep(0.01)");
+  const {
+    rows: [updated],
+  } = await db.query<Stamps>(
+    `update public.places set notes = 'b', created_at = '2000-01-01'
+     where id = $1 returning id, created_at, updated_at`,
+    [created.id],
+  );
+  expect(updated.updated_at.getTime()).toBeGreaterThan(
+    created.updated_at.getTime(),
+  );
+  expect(updated.created_at).toEqual(created.created_at);
+});
