@@ -10,7 +10,7 @@ Guesses agents have made that the owner or a test hasn't confirmed yet. Rules ar
 | A-002 | Following a Maps short link from a Cloudflare Worker reaches a Google Maps place address containing exact coordinates (`!3d…!4d…`), not a consent page. | Worker link helper | Test: Phase 0 share spike (P0-T10) |
 | A-003 | Nominatim answers requests coming from Cloudflare Worker addresses. | Worker area lookup | Test: Phase 0 share spike (P0-T10) |
 | A-004 | Chrome on Android installs the site and lists it as a share target with a manifest and a minimal service worker. | Add-from-share flow | Test: Phase 0 share spike (P0-T10) |
-| A-005 | Supabase's built-in email delivers one-time sign-in codes to the owner's address, because the owner is a member of the Supabase organization. | Owner sign-in | Test: P0-T4 account setup |
+| A-005 | Supabase's built-in email can carry a one-time code to type in, not only a sign-in link. (Delivery to the owner's address is confirmed: a link sent from staging arrived on 2026-12-24.) | Owner sign-in | Test: first code sign-in against staging |
 | A-006 | Supabase returns at most 1,000 rows per request by default. | Data loading (architecture §4.2), import loader batching | Test: P1-T9 load into staging |
 | A-007 | Supabase free tier includes about 5 GB/month of data transfer. Couldn't confirm on a primary source. | Cost estimate (0001) | Owner: check the Supabase usage page after Phase 2 |
 | A-008 | Workers KV free tier allows 1 GB of storage and 25 MB per value (figures from a 2020 Cloudflare post). | Nightly backup | Test: P0-T9 backup job |
@@ -22,4 +22,3 @@ Guesses agents have made that the owner or a test hasn't confirmed yet. Rules ar
 | A-015 | A Google Maps search link built from name, city and state opens the intended place in most cases. | Imported places' "Open in Google Maps" | Test: P1-T8, owner spot-checks 20 links |
 | A-016 | A paused Supabase project can be restored within 90 days (docs disagree: 90 days vs 1 year). | Risk handling (architecture §7) | Owner: re-check if a pause ever happens |
 | A-017 | PGlite runs our migrations and supports the roles, `set role` switching, row-level security and triggers that the database tests need, with only the small `supabase-shim.sql`. No source found that shows this exact setup. | Local database tests ([testing.md](testing.md)) | Test: P0-T5 harness tests and P0-T7 access tests, then the staging smoke check |
-| A-018 | GitHub auto-merge waits for the newest `merge-gate` result: adding the `owner-approved` label re-runs the gate and its pass replaces the earlier fail on the same commit, and a low-risk pull request merges with no label. | Risk-tiered merging (development-process §3) | Test: P0-T3b Step 8 and the P0-T4 guide pull request |
