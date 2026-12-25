@@ -2,6 +2,7 @@
 node_modules/
 dist/
 .wrangler/
+supabase/.temp/
 coverage/
 test-results/
 playwright-report/
