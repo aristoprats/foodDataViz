@@ -17,7 +17,7 @@ You'll make two free accounts (Supabase holds the database of places, Cloudflare
 **Why:** staging is where changes get tested first. Production is the one the live site uses.
 
 1. Go to supabase.com and sign up on the **free plan**. No card is needed.
-2. Create a project named `fooddataviz-staging`, region **East US (Ohio)**.
+2. Create a project named `fooddataviz-staging`, region **West US (Oregon)**.
 3. Create a second project named `fooddataviz-prod`, same region.
 4. When each project asks for a database password, save it in your password manager.
 
